@@ -33,7 +33,7 @@ byte fails verification.
 
 It proves **origin**, not exclusivity: a copier can delete `ownership.json` (losing the proof),
 but cannot forge a valid one or alter a file without verification failing. Tie the key to your
-identity and a date — see [`OWNERSHIP.md`](OWNERSHIP.md) for how.
+identity and a date — `init` writes an `OWNERSHIP.md` explaining how.
 
 ## Requirements
 

@@ -1,0 +1,6 @@
+node_modules/
+*.log
+
+# never commit private keys
+ownership-key.pem
+*-key.pem

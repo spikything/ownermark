@@ -1,0 +1,34 @@
+{
+  "name": "ownermark",
+  "version": "0.0.1",
+  "description": "Sign your builds with a key you hold. Prove they're yours.",
+  "keywords": [
+    "ownership",
+    "provenance",
+    "signing",
+    "ed25519",
+    "build",
+    "integrity",
+    "cli"
+  ],
+  "homepage": "https://ownermark.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spikything/ownermark.git"
+  },
+  "bugs": {
+    "url": "https://github.com/spikything/ownermark/issues"
+  },
+  "license": "MIT",
+  "author": "Liam O'Donnell (github.com/spikything)",
+  "type": "module",
+  "bin": {
+    "ownermark": "src/cli.mjs"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}
