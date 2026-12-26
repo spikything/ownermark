@@ -1,0 +1,45 @@
+# Ownermark™
+
+Sign your builds with a key you hold. Prove they're yours.
+
+Ownermark hashes every file in your build, signs the list with an Ed25519 key only you hold,
+and drops a small `ownership.json` next to your files. Anyone with your public key can check it
+— against a local folder or a live site. No server, no account.
+
+> **Status:** early. The CLI is not published yet. See <https://ownermark.dev>.
+
+## Quick start
+
+```bash
+npx ownermark init                              # make a keypair
+npx ownermark sign dist                         # after each build
+npx ownermark verify https://example.com        # check a folder or live site
+```
+
+### 1. Init
+Creates `ownership-key.pem` (**secret** — never commit or publish), `ownership-public.pem`
+(publish this) and `OWNERSHIP.md` (records whose key it is and how to prove it).
+
+### 2. Sign
+Hashes every file in the build folder (sha256) and writes a signed `ownership.json` into it.
+
+### 3. Verify
+Checks the signature against your public key, then re-hashes every listed file. One changed
+byte fails verification.
+
+## What it proves
+
+> This exact set of files was signed by the holder of the private key.
+
+It proves **origin**, not exclusivity: a copier can delete `ownership.json` (losing the proof),
+but cannot forge a valid one or alter a file without verification failing. Tie the key to your
+identity and a date — see [`OWNERSHIP.md`](OWNERSHIP.md) for how.
+
+## Requirements
+
+Node.js 18+. No runtime dependencies (uses `node:crypto`).
+
+## License
+
+Code: [MIT](LICENSE). "Ownermark" name and logo are trademarks and are not licensed under MIT.
+Hosted services at ownermark.dev are separate and governed by their own terms.
