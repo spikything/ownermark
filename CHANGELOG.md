@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Core signing library (`src/lib.mjs`): sha256 file hashing, canonical manifest bytes,
+  Ed25519 sign/verify.
+- Test suite using Node's built-in test runner (`npm test`), no dependencies.
+- File naming: manifest `ownermark.json`, keys `ownermark-key.pem` (secret) and
+  `ownermark-public.pem`.
+
+## [0.0.1] - 2026-12-26
+
+### Added
+- Placeholder release reserving the `ownermark` name on npm.
+- MIT licence, README, package manifest.
+
+[Unreleased]: https://github.com/spikything/ownermark/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/spikything/ownermark/releases/tag/v0.0.1

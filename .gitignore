@@ -2,5 +2,5 @@ node_modules/
 *.log
 
 # never commit private keys
-ownership-key.pem
+ownermark-key.pem
 *-key.pem
