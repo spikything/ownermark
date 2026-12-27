@@ -1,7 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, type KeyObject } from 'node:crypto';
-// @ts-expect-error plain .mjs, no types
 import { signManifest, verifyManifest, sha256, signedBytes } from '../src/lib.mjs';
 
 const keys = () => generateKeyPairSync('ed25519');
