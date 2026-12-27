@@ -2,7 +2,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { sha256, PRIVATE_KEY_NAME, PUBLIC_KEY_NAME } from '../lib.mjs';
+import { keyFingerprint, PRIVATE_KEY_NAME, PUBLIC_KEY_NAME } from '../lib.mjs';
 
 export const DOC_NAME = 'OWNERMARK.md';
 const UNSET = '_(not set - edit this line)_';
@@ -51,7 +51,7 @@ export function init({ dir = '.', name, repo, force = false, date = new Date() }
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
   writeFileSync(keyPath, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
   writeFileSync(join(dir, PUBLIC_KEY_NAME), publicKey.export({ type: 'spki', format: 'pem' }));
-  const fingerprint = sha256(publicKey.export({ type: 'spki', format: 'der' }));
+  const fingerprint = keyFingerprint(publicKey);
 
   const author = name ?? detectAuthor(dir);
   const repoUrl = repo ? normalizeRepo(repo) : detectRepo(dir);

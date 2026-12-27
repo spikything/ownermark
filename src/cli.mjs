@@ -13,13 +13,14 @@ import { readFileSync } from 'node:fs';
 /** @type {Record<string, () => Promise<Command>>} */
 const COMMANDS = {
   init: () => import('./commands/init.mjs'),
+  sign: () => import('./commands/sign.mjs'),
 };
 
 const HELP = `Usage: ownermark <command> [options]
 
 Commands:
   init      Create a signing keypair and OWNERMARK.md
-  sign      Sign a build folder (coming soon)
+  sign      Sign a build folder
   verify    Verify a folder or live site (coming soon)
 
 Options:

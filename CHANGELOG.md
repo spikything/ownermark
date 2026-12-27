@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fingerprint, how to prove ownership) and adds the private key to `.gitignore`. Author and
   repo come from `--name`/`--repo`, then `package.json`, then git. Refuses to replace keys
   without `--force`.
+- `ownermark sign [dir]`: hashes every file in the build folder (default `dist`) and writes a
+  signed `ownermark.json` (format version, project, build time, key ID, file hashes). Key from
+  `--key`, `OWNERMARK_KEY` env, or `./ownermark-key.pem`; skips with a warning when no key is
+  found unless `--strict`. Refuses to sign a build containing the private key.
 - JSDoc types on `src/*.mjs` and `tsconfig.json` (`checkJs`, strict) for type-checking
   without a build step.
 - File naming: manifest `ownermark.json`, keys `ownermark-key.pem` (secret) and

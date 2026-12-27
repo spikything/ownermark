@@ -21,7 +21,13 @@ Creates `ownermark-key.pem` (**secret** - never commit or publish), `ownermark-p
 (publish this) and `OWNERMARK.md` (records whose key it is and how to prove it).
 
 ### 2. Sign
-Hashes every file in the build folder (sha256) and writes a signed `ownermark.json` into it.
+Hashes every file in the build folder (default `dist`) and writes a signed `ownermark.json`
+into it. Run it after each build, e.g. `"postbuild": "ownermark sign dist"`.
+
+The private key is read from `--key <path>`, then the `OWNERMARK_KEY` env var (PEM text, for
+CI), then `./ownermark-key.pem`. With no key it warns and skips, so builds still pass for
+anyone without it; `--strict` makes that an error. It refuses to sign a build that contains the
+private key.
 
 ### 3. Verify
 Checks the signature against your public key, then re-hashes every listed file. One changed

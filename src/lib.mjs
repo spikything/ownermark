@@ -15,6 +15,14 @@ export function sha256(bytes) {
 }
 
 /**
+ * Key ID: sha256 of the public key (SPKI/DER).
+ * @param {KeyObject} publicKey
+ */
+export function keyFingerprint(publicKey) {
+  return sha256(publicKey.export({ type: 'spki', format: 'der' }));
+}
+
+/**
  * Bytes the signature covers: manifest minus `signature`, keys sorted.
  * @param {Manifest} manifest
  */

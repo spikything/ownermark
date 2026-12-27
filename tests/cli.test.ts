@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,5 +42,16 @@ describe('cli', () => {
     assert.match(r.stdout, /Key fingerprint: [0-9a-f]{64}/);
     assert.ok(existsSync(join(dir, 'OWNERMARK.md')));
     assert.equal(cli('init', '--dir', dir).status, 1);
+  });
+
+  it('runs sign', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ownermark-cli-'));
+    cli('init', '--dir', dir, '--name', 'Jane', '--repo', 'jane/site');
+    mkdirSync(join(dir, 'out'));
+    writeFileSync(join(dir, 'out', 'index.html'), '<html>');
+    const r = cli('sign', join(dir, 'out'), '--key', join(dir, 'ownermark-key.pem'));
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /hashed 1 file \(sha256\)/);
+    assert.ok(existsSync(join(dir, 'out', 'ownermark.json')));
   });
 });
