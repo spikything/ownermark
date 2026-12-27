@@ -4,7 +4,7 @@ Sign your builds with a key you hold. Prove they're yours.
 
 Ownermark hashes every file in your build, signs the list with an Ed25519 key only you hold,
 and drops a small `ownermark.json` next to your files. Anyone with your public key can check it
-— against a local folder or a live site. No server, no account.
+- against a local folder or a live site. No server, no account.
 
 > **Status:** early. The CLI is not published yet. See <https://ownermark.dev>.
 
@@ -17,7 +17,7 @@ npx ownermark verify https://example.com        # check a folder or live site
 ```
 
 ### 1. Init
-Creates `ownermark-key.pem` (**secret** — never commit or publish), `ownermark-public.pem`
+Creates `ownermark-key.pem` (**secret** - never commit or publish), `ownermark-public.pem`
 (publish this) and `OWNERMARK.md` (records whose key it is and how to prove it).
 
 ### 2. Sign
@@ -33,7 +33,7 @@ byte fails verification.
 
 It proves **origin**, not exclusivity: a copier can delete `ownermark.json` (losing the proof),
 but cannot forge a valid one or alter a file without verification failing. Tie the key to your
-identity and a date — `init` writes an `OWNERMARK.md` explaining how.
+identity and a date - `init` writes an `OWNERMARK.md` explaining how.
 
 ## Requirements
 

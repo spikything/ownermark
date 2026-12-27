@@ -26,9 +26,16 @@
     "ownermark": "src/cli.mjs"
   },
   "files": [
-    "src"
+    "src",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
   }
 }
