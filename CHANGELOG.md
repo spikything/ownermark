@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `verify` shows an animated `{░▒▓█} SCANNING...` indicator while it checks.
+- Terminal output uses the logo mark: white braces around a green `{✓}` or red `{✗}` (`init`,
+  `sign`, `verify`). Plain text when piped, with `--json`, or with `NO_COLOR`.
+- Logo in the README, with light and dark theme variants.
+
 ### Changed
 - CI also runs type-check and tests on Node 26 (Linux).
 - `@types/node` pinned to `^20`, so type-check flags APIs newer than the minimum supported Node.

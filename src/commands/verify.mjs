@@ -2,6 +2,7 @@ import { createPublicKey } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MANIFEST_NAME, PUBLIC_KEY_NAME, FORMAT_VERSION, sha256, verifyManifest, keyFingerprint, walk } from '../lib.mjs';
+import { scanning, tick, cross } from '../ui.mjs';
 
 const CONCURRENCY = 8;
 const TIMEOUT_MS = 15_000;
@@ -31,16 +32,24 @@ Options:
  */
 export async function run(values, positionals) {
   if (!positionals[0]) throw new Error(`missing <dir|url>\n\n${help}`);
-  const r = await verify({ target: positionals[0], key: values.key });
   if (values.json) {
+    const r = await verify({ target: positionals[0], key: values.key });
     console.log(JSON.stringify(r, null, 2));
     return r.ok ? 0 : 1;
   }
+  const stop = scanning(process.stderr);
+  /** @type {VerifyResult} */
+  let r;
+  try {
+    r = await verify({ target: positionals[0], key: values.key });
+  } finally {
+    await stop();
+  }
   if (r.ok) {
-    console.log(`✓ PROVEN ${r.matched}/${r.total} files match`);
+    console.log(`${tick(process.stdout)} PROVEN ${r.matched}/${r.total} files match`);
     console.log(`  signed ${r.builtAt.slice(0, 10)} by key ${r.keyId.slice(0, 16)}...${r.project ? ` (${r.project})` : ''}`);
   } else {
-    console.error(`✗ NOT PROVEN: ${r.reason}`);
+    console.error(`${cross(process.stderr)} NOT PROVEN: ${r.reason}`);
     for (const p of r.problems.slice(0, MAX_LISTED)) console.error(`  - ${p}`);
     if (r.problems.length > MAX_LISTED) console.error(`  ...and ${r.problems.length - MAX_LISTED} more`);
   }

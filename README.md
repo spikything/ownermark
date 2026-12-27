@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/ownermark-icon-dark-bg.svg">
+  <img src="assets/ownermark-icon-light-bg.svg" alt="Ownermark logo" width="96">
+</picture>
+
 # Ownermark™
 
 Sign your builds with a key you hold. Prove they're yours.

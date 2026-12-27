@@ -2,6 +2,7 @@ import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MANIFEST_NAME, PRIVATE_KEY_NAME, ALG, FORMAT_VERSION, sha256, signManifest, keyFingerprint, walk } from '../lib.mjs';
+import { tick } from '../ui.mjs';
 
 export const KEY_ENV = 'OWNERMARK_KEY';
 
@@ -35,7 +36,7 @@ export function run(values, positionals) {
     return 0;
   }
   console.log(`hashed ${r.count} file${r.count === 1 ? '' : 's'} (sha256)`);
-  console.log(`✓ signed -> ${r.path}`);
+  console.log(`${tick(process.stdout)} signed -> ${r.path}`);
   return 0;
 }
 

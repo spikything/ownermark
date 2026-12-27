@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } fr
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { keyFingerprint, PRIVATE_KEY_NAME, PUBLIC_KEY_NAME } from '../lib.mjs';
+import { tick } from '../ui.mjs';
 
 export const DOC_NAME = 'OWNERMARK.md';
 const UNSET = '_(not set - edit this line)_';
@@ -28,10 +29,10 @@ Options:
 /** @param {Record<string, any>} values */
 export function run(values) {
   const r = init(values);
-  console.log(`✓ ${PRIVATE_KEY_NAME}    (secret - never commit or publish)`);
-  console.log(`✓ ${PUBLIC_KEY_NAME} (publish this)`);
-  console.log(`✓ ${DOC_NAME}`);
-  if (r.gitignored) console.log(`✓ .gitignore           (added ${PRIVATE_KEY_NAME})`);
+  console.log(`${tick(process.stdout)} ${PRIVATE_KEY_NAME}    (secret - never commit or publish)`);
+  console.log(`${tick(process.stdout)} ${PUBLIC_KEY_NAME} (publish this)`);
+  console.log(`${tick(process.stdout)} ${DOC_NAME}`);
+  if (r.gitignored) console.log(`${tick(process.stdout)} .gitignore           (added ${PRIVATE_KEY_NAME})`);
   console.log(`\nKey fingerprint: ${r.fingerprint}`);
   if (!r.author || !r.repo) console.log(`Fill in the missing author/repo in ${DOC_NAME}.`);
   return 0;
