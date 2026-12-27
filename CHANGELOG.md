@@ -10,7 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Core signing library (`src/lib.mjs`): sha256 file hashing, canonical manifest bytes,
   Ed25519 sign/verify.
-- Test suite using Node's built-in test runner (`npm test`), no dependencies.
+- Test suite using Node's built-in test runner (`npm test`), tests in TypeScript.
+- JSDoc types on `src/*.mjs` and `tsconfig.json` (`checkJs`, strict) for type-checking
+  without a build step.
 - File naming: manifest `ownermark.json`, keys `ownermark-key.pem` (secret) and
   `ownermark-public.pem`.
 
