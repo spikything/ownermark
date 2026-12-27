@@ -1,5 +1,7 @@
 // Ownermark core: hash files, sign/verify the manifest with Ed25519.
 import { createHash, sign as edSign, verify as edVerify } from 'node:crypto';
+import { readdirSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 
 /** @typedef {import('node:crypto').KeyObject} KeyObject */
 /** @typedef {{ signature?: string, [key: string]: unknown }} Manifest */
@@ -8,6 +10,7 @@ export const MANIFEST_NAME = 'ownermark.json';
 export const PRIVATE_KEY_NAME = 'ownermark-key.pem';
 export const PUBLIC_KEY_NAME = 'ownermark-public.pem';
 export const ALG = 'ed25519';
+export const FORMAT_VERSION = 1;
 
 /** @param {Uint8Array} bytes */
 export function sha256(bytes) {
@@ -62,4 +65,19 @@ export function verifyManifest(manifest, publicKey) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Relative file paths under root, forward slashes.
+ * @param {string} root
+ * @param {string} [dir]
+ * @param {string[]} [out]
+ */
+export function walk(root, dir = root, out = []) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(root, p, out);
+    else out.push(relative(root, p).split(sep).join('/'));
+  }
+  return out;
 }

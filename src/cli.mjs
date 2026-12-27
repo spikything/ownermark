@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 const COMMANDS = {
   init: () => import('./commands/init.mjs'),
   sign: () => import('./commands/sign.mjs'),
+  verify: () => import('./commands/verify.mjs'),
 };
 
 const HELP = `Usage: ownermark <command> [options]
@@ -21,7 +22,7 @@ const HELP = `Usage: ownermark <command> [options]
 Commands:
   init      Create a signing keypair and OWNERMARK.md
   sign      Sign a build folder
-  verify    Verify a folder or live site (coming soon)
+  verify    Verify a folder or live site
 
 Options:
   -h, --help     Show help

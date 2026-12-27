@@ -1,9 +1,8 @@
 import { createPrivateKey, createPublicKey } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
-import { MANIFEST_NAME, PRIVATE_KEY_NAME, ALG, sha256, signManifest, keyFingerprint } from '../lib.mjs';
+import { existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { MANIFEST_NAME, PRIVATE_KEY_NAME, ALG, FORMAT_VERSION, sha256, signManifest, keyFingerprint, walk } from '../lib.mjs';
 
-export const FORMAT_VERSION = 1;
 export const KEY_ENV = 'OWNERMARK_KEY';
 
 /** @type {import('../cli.mjs').Command['options']} */
@@ -95,19 +94,4 @@ function readPackageName(cwd) {
   } catch {
     return undefined;
   }
-}
-
-/**
- * Relative file paths under root, forward slashes.
- * @param {string} root
- * @param {string} [dir]
- * @param {string[]} [out]
- */
-function walk(root, dir = root, out = []) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(root, p, out);
-    else out.push(relative(root, p).split(sep).join('/'));
-  }
-  return out;
 }

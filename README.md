@@ -31,7 +31,17 @@ private key.
 
 ### 3. Verify
 Checks the signature against your public key, then re-hashes every listed file. One changed
-byte fails verification.
+byte fails verification. Works on a local folder or a live site URL (files are downloaded and
+re-hashed).
+
+```bash
+npx ownermark verify dist
+npx ownermark verify https://example.com --key https://you.dev/ownermark-public.pem
+```
+
+The public key comes from `--key <path|url>` (default `./ownermark-public.pem`). Exit code 0 =
+proven, 1 = not proven; `--json` prints the full result. Files in a local folder that the
+signature doesn't cover are noted but don't fail the check.
 
 ## What it proves
 

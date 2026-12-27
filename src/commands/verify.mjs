@@ -1,0 +1,170 @@
+import { createPublicKey } from 'node:crypto';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { MANIFEST_NAME, PUBLIC_KEY_NAME, FORMAT_VERSION, sha256, verifyManifest, keyFingerprint, walk } from '../lib.mjs';
+
+const CONCURRENCY = 8;
+const TIMEOUT_MS = 15_000;
+const MAX_LISTED = 20;
+
+/** @type {import('../cli.mjs').Command['options']} */
+export const options = {
+  key: { type: 'string', short: 'k' },
+  json: { type: 'boolean' },
+};
+
+export const help = `Usage: ownermark verify <dir|url> [options]
+
+Check a build's ${MANIFEST_NAME} signature against a public key, then re-hash every listed file.
+Exit 0 = proven, 1 = not proven.
+
+Arguments:
+  dir|url              Local build folder or live site URL
+
+Options:
+  -k, --key <path|url> Public key (default: ./${PUBLIC_KEY_NAME})
+      --json           Print the result as JSON`;
+
+/**
+ * @param {Record<string, any>} values
+ * @param {string[]} positionals
+ */
+export async function run(values, positionals) {
+  if (!positionals[0]) throw new Error(`missing <dir|url>\n\n${help}`);
+  const r = await verify({ target: positionals[0], key: values.key });
+  if (values.json) {
+    console.log(JSON.stringify(r, null, 2));
+    return r.ok ? 0 : 1;
+  }
+  if (r.ok) {
+    console.log(`✓ PROVEN ${r.matched}/${r.total} files match`);
+    console.log(`  signed ${r.builtAt.slice(0, 10)} by key ${r.keyId.slice(0, 16)}...${r.project ? ` (${r.project})` : ''}`);
+  } else {
+    console.error(`✗ NOT PROVEN: ${r.reason}`);
+    for (const p of r.problems.slice(0, MAX_LISTED)) console.error(`  - ${p}`);
+    if (r.problems.length > MAX_LISTED) console.error(`  ...and ${r.problems.length - MAX_LISTED} more`);
+  }
+  if (r.extra.length) console.log(`  note: ${r.extra.length} file(s) in the folder are not covered by the signature`);
+  return r.ok ? 0 : 1;
+}
+
+/**
+ * @typedef {{ ok: boolean, reason: string, target: string, keyId: string, project: string,
+ *   builtAt: string, total: number, matched: number, problems: string[], extra: string[] }} VerifyResult
+ */
+
+/**
+ * @param {{ target: string, key?: string, cwd?: string }} opts
+ * @returns {Promise<VerifyResult>}
+ */
+export async function verify({ target, key = PUBLIC_KEY_NAME, cwd = '.' }) {
+  const publicKey = createPublicKey(await loadKey(key, cwd));
+  const keyId = keyFingerprint(publicKey);
+  const source = isUrl(target) ? urlSource(target) : dirSource(resolve(cwd, target), target);
+
+  /** @type {VerifyResult} */
+  const r = { ok: false, reason: '', target, keyId, project: '', builtAt: '', total: 0, matched: 0, problems: [], extra: [] };
+  /** @param {string} reason */
+  const fail = (reason) => Object.assign(r, { reason });
+
+  let manifest;
+  try {
+    manifest = JSON.parse((await source.read(MANIFEST_NAME)).toString('utf8'));
+  } catch (e) {
+    return fail(`no readable ${MANIFEST_NAME} at ${target} (${/** @type {Error} */ (e).message})`);
+  }
+  if (!manifest || typeof manifest !== 'object' || typeof manifest.files !== 'object' || !manifest.files) {
+    return fail(`${MANIFEST_NAME} is malformed`);
+  }
+  if (typeof manifest.ownermark === 'number' && manifest.ownermark > FORMAT_VERSION) {
+    return fail(`${MANIFEST_NAME} uses format ${manifest.ownermark}; upgrade ownermark to check it`);
+  }
+  if (manifest.keyId && manifest.keyId !== keyId) {
+    return fail(`signed by a different key (${String(manifest.keyId).slice(0, 16)}...), not ${keyId.slice(0, 16)}...`);
+  }
+  if (!verifyManifest(manifest, publicKey)) return fail('signature does not match this public key (forged, edited or wrong key)');
+
+  /** @type {Record<string, string>} */
+  const files = manifest.files;
+  const names = Object.keys(files);
+  Object.assign(r, { project: manifest.project ?? '', builtAt: manifest.builtAt ?? '', total: names.length });
+
+  await pool(names, CONCURRENCY, async (rel) => {
+    if (!isSafePath(rel)) return r.problems.push(`${rel}: unsafe path`);
+    try {
+      if (sha256(await source.read(rel)) === files[rel]) r.matched++;
+      else r.problems.push(`${rel}: changed since signing`);
+    } catch (e) {
+      r.problems.push(`${rel}: missing (${/** @type {Error} */ (e).message})`);
+    }
+  });
+  r.problems.sort();
+  r.extra = source.list().filter((p) => p !== MANIFEST_NAME && !(p in files));
+
+  if (r.problems.length) return fail(`${r.problems.length} of ${r.total} files do not match the signed build`);
+  r.ok = true;
+  return r;
+}
+
+/** @param {string} s */
+const isUrl = (s) => /^https?:\/\//i.test(s);
+
+/** Relative, forward-slash, no `..` or empty segments. @param {string} p */
+const isSafePath = (p) => !!p && !p.includes('\\') && !p.includes(':') && !p.split('/').some((s) => s === '' || s === '.' || s === '..');
+
+/**
+ * @param {string} key
+ * @param {string} cwd
+ */
+async function loadKey(key, cwd) {
+  if (isUrl(key)) return fetchBytes(key);
+  const path = resolve(cwd, key);
+  if (!existsSync(path)) throw new Error(`public key not found: ${key} (pass --key <path|url>)`);
+  return readFileSync(path);
+}
+
+/** @param {string} url */
+async function fetchBytes(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'follow' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+/** @param {string} target */
+function urlSource(target) {
+  const base = target.replace(/[?#].*$/, '').replace(/\/?$/, '/');
+  return {
+    /** @param {string} rel */
+    read: (rel) => fetchBytes(base + rel.split('/').map(encodeURIComponent).join('/')),
+    /** @returns {string[]} */
+    list: () => [],
+  };
+}
+
+/**
+ * @param {string} root
+ * @param {string} label
+ */
+function dirSource(root, label) {
+  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`${label} is not a folder or URL`);
+  return {
+    /** @param {string} rel */
+    read: async (rel) => readFileSync(resolve(root, rel)),
+    list: () => walk(root),
+  };
+}
+
+/**
+ * Run fn over items with at most `n` in flight.
+ * @template T
+ * @param {T[]} items
+ * @param {number} n
+ * @param {(item: T) => Promise<unknown>} fn
+ */
+async function pool(items, n, fn) {
+  let i = 0;
+  const worker = async () => {
+    while (i < items.length) await fn(items[i++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+}

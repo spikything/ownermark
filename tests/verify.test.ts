@@ -1,0 +1,145 @@
+import { describe, it, beforeEach, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createPrivateKey } from 'node:crypto';
+import { verify } from '../src/commands/verify.mjs';
+import { sign } from '../src/commands/sign.mjs';
+import { init } from '../src/commands/init.mjs';
+import { signManifest } from '../src/lib.mjs';
+
+let cwd: string;
+const dist = (...p: string[]) => join(cwd, 'dist', ...p);
+const manifestPath = () => dist('ownermark.json');
+const readManifest = () => JSON.parse(readFileSync(manifestPath(), 'utf8'));
+const writeManifest = (m: object) => writeFileSync(manifestPath(), JSON.stringify(m));
+const resign = (m: Record<string, unknown>) => {
+  m.signature = signManifest(m, createPrivateKey(readFileSync(join(cwd, 'ownermark-key.pem'))));
+  writeManifest(m);
+};
+const check = () => verify({ target: 'dist', cwd });
+
+beforeEach(() => {
+  cwd = mkdtempSync(join(tmpdir(), 'ownermark-verify-'));
+  init({ dir: cwd, name: 'Jane', repo: 'jane/site' });
+  mkdirSync(dist('assets'), { recursive: true });
+  writeFileSync(dist('index.html'), '<html>');
+  writeFileSync(dist('assets', 'my app.js'), 'code');
+  sign({ cwd, env: {}, project: 'jane-site' });
+});
+
+describe('verify (folder)', () => {
+  it('proves an untouched build', async () => {
+    const r = await check();
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(r.total, 2);
+    assert.equal(r.matched, 2);
+    assert.equal(r.project, 'jane-site');
+    assert.deepEqual(r.extra, []);
+  });
+
+  it('fails when one byte changes', async () => {
+    writeFileSync(dist('index.html'), '<html!');
+    const r = await check();
+    assert.equal(r.ok, false);
+    assert.deepEqual(r.problems, ['index.html: changed since signing']);
+  });
+
+  it('fails when a file is missing', async () => {
+    rmSync(dist('index.html'));
+    const r = await check();
+    assert.equal(r.ok, false);
+    assert.match(r.problems[0], /^index.html: missing/);
+  });
+
+  it('fails when the manifest is edited', async () => {
+    const m = readManifest();
+    m.project = 'thief';
+    writeManifest(m);
+    assert.match((await check()).reason, /signature does not match/);
+  });
+
+  it('fails with a different public key', async () => {
+    const other = mkdtempSync(join(tmpdir(), 'ownermark-other-'));
+    init({ dir: other, name: 'X', repo: 'x/y' });
+    const r = await verify({ target: 'dist', cwd, key: join(other, 'ownermark-public.pem') });
+    assert.equal(r.ok, false);
+    assert.match(r.reason, /signed by a different key/);
+  });
+
+  it('fails when there is no manifest', async () => {
+    rmSync(manifestPath());
+    assert.match((await check()).reason, /no readable ownermark.json/);
+  });
+
+  it('fails on a malformed or newer-format manifest', async () => {
+    writeFileSync(manifestPath(), '{"files": null}');
+    assert.match((await check()).reason, /malformed/);
+    resign({ ...readManifestFresh(), ownermark: 99 });
+    assert.match((await check()).reason, /upgrade ownermark/);
+  });
+
+  it('rejects unsafe paths even when signed', async () => {
+    writeFileSync(join(cwd, 'secret.txt'), 'outside');
+    const m = readManifest();
+    m.files['../secret.txt'] = 'x';
+    resign(m);
+    const r = await check();
+    assert.equal(r.ok, false);
+    assert.deepEqual(r.problems, ['../secret.txt: unsafe path']);
+  });
+
+  it('notes unsigned extra files without failing', async () => {
+    writeFileSync(dist('extra.txt'), 'added later');
+    const r = await check();
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.extra, ['extra.txt']);
+  });
+
+  it('errors when the public key is missing', async () => {
+    await assert.rejects(verify({ target: 'dist', cwd, key: 'nope.pem' }), /public key not found/);
+  });
+});
+
+function readManifestFresh() {
+  sign({ cwd, env: {}, project: 'jane-site' });
+  return readManifest();
+}
+
+describe('verify (url)', () => {
+  let server: Server;
+  let base: string;
+  before(async () => {
+    server = createServer((req, res) => {
+      const rel = decodeURIComponent(new URL(req.url!, 'http://x').pathname);
+      const path = rel.startsWith('/site/') ? join(cwd, 'dist', rel.slice(6)) : rel === '/key.pem' ? join(cwd, 'ownermark-public.pem') : '';
+      if (path && existsSync(path)) res.end(readFileSync(path));
+      else res.writeHead(404).end();
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const addr = server.address();
+    base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+  });
+  after(() => server.close());
+
+  it('proves a live site, with the key fetched by URL', async () => {
+    const r = await verify({ target: `${base}/site`, cwd, key: `${base}/key.pem` });
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(r.matched, 2);
+  });
+
+  it('fails when the live site serves a changed file', async () => {
+    writeFileSync(dist('assets', 'my app.js'), 'evil');
+    const r = await verify({ target: `${base}/site/`, cwd });
+    assert.equal(r.ok, false);
+    assert.deepEqual(r.problems, ['assets/my app.js: changed since signing']);
+  });
+
+  it('fails when the site has no manifest', async () => {
+    rmSync(manifestPath());
+    const r = await verify({ target: `${base}/site/`, cwd });
+    assert.match(r.reason, /no readable ownermark.json .*HTTP 404/);
+  });
+});

@@ -44,7 +44,7 @@ describe('cli', () => {
     assert.equal(cli('init', '--dir', dir).status, 1);
   });
 
-  it('runs sign', () => {
+  it('runs sign and verify', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ownermark-cli-'));
     cli('init', '--dir', dir, '--name', 'Jane', '--repo', 'jane/site');
     mkdirSync(join(dir, 'out'));
@@ -53,5 +53,16 @@ describe('cli', () => {
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /hashed 1 file \(sha256\)/);
     assert.ok(existsSync(join(dir, 'out', 'ownermark.json')));
+
+    const key = join(dir, 'ownermark-public.pem');
+    const ok = cli('verify', join(dir, 'out'), '--key', key);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.match(ok.stdout, /PROVEN 1\/1 files match/);
+
+    writeFileSync(join(dir, 'out', 'index.html'), '<evil>');
+    const bad = cli('verify', join(dir, 'out'), '--key', key);
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /NOT PROVEN/);
+    assert.equal(JSON.parse(cli('verify', join(dir, 'out'), '--key', key, '--json').stdout).ok, false);
   });
 });

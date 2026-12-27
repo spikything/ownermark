@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   signed `ownermark.json` (format version, project, build time, key ID, file hashes). Key from
   `--key`, `OWNERMARK_KEY` env, or `./ownermark-key.pem`; skips with a warning when no key is
   found unless `--strict`. Refuses to sign a build containing the private key.
+- `ownermark verify <dir|url>`: checks the signature and key ID against a public key
+  (`--key <path|url>`, default `./ownermark-public.pem`), then re-hashes every listed file,
+  locally or by downloading from a live site. Exit 0 = proven, 1 = not proven; `--json` for
+  machine-readable output. Rejects unsafe paths and manifests from a newer format; notes
+  unsigned extra files in local folders.
 - JSDoc types on `src/*.mjs` and `tsconfig.json` (`checkJs`, strict) for type-checking
   without a build step.
 - File naming: manifest `ownermark.json`, keys `ownermark-key.pem` (secret) and
