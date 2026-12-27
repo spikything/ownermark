@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes to npm when a version tag (v*) is pushed. Uses npm trusted publishing (OIDC):
+# Stages an npm release when a version tag (v*) is pushed. Uses npm trusted publishing (OIDC):
 # no token secret, provenance attached automatically.
 on:
   push:
@@ -27,4 +27,5 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm publish --provenance --access public
+      # Staged: goes live only after approval on npmjs.com (Staged Packages). Provenance is automatic.
+      - run: npm stage publish .

@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI on GitHub Actions: type-check and tests on Node 22 and 24 (Linux) and Node 24 (Windows),
   plus a packed-CLI smoke test on Node 20.
 - `npm run typecheck` (`tsc`, TypeScript as a devDependency).
-- Release workflow: pushing a `v*` tag type-checks, tests and publishes to npm via trusted
-  publishing with provenance. Steps in `RELEASING.md`.
+- Release workflow: pushing a `v*` tag type-checks, tests and stages an npm release via trusted
+  publishing with provenance; it goes live after 2FA approval on npm. Steps in `RELEASING.md`.
 
 ## [0.1.0] - 2026-12-27
 

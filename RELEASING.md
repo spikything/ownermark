@@ -9,12 +9,14 @@
    git push && git push --tags
    ```
 4. The `Release` workflow checks the tag matches `package.json`, runs type-check and tests, then
-   publishes to npm with provenance. If npm stages it, approve under npmjs.com -> Staged Packages.
+   stages the release on npm (with provenance).
+5. Approve it with 2FA: npmjs.com -> Staged Packages (or `npm stage approve <stage-id>`).
+   Nothing is live until then.
 
 ## One-time setup (trusted publishing)
 
 - npmjs.com -> `ownermark` -> Settings -> Trusted Publisher -> GitHub Actions:
   owner `spikything`, repo `ownermark`, workflow `release.yml`, environment `npm`.
-- GitHub -> repo Settings -> Environments -> create `npm` (optionally require approval).
-- Then npm -> package Settings -> Publishing access: require 2FA and disallow tokens, so only
-  the workflow can publish.
+  Leave "Allow npm publish" and "Allow npm dist-tag" unchecked: CI can only stage.
+- GitHub -> repo Settings -> Environments -> create `npm`.
+- npm -> package Settings -> Publishing access: require 2FA and disallow tokens.
