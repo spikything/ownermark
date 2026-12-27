@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-27
+
 ### Added
 - CI on GitHub Actions: type-check and tests on Node 22 and 24 (Linux) and Node 24 (Windows),
   plus a packed-CLI smoke test on Node 20.
@@ -52,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Notes
 - 0.0.1 is an empty placeholder; 0.1.0 is the first working release (requires Node 20+).
 
-[Unreleased]: https://github.com/spikything/ownermark/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/spikything/ownermark/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/spikything/ownermark/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/spikything/ownermark/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/spikything/ownermark/releases/tag/v0.0.1
