@@ -33,9 +33,11 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "typecheck": "tsc"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12"
+    "@types/node": "^26.6.12",
+    "typescript": "7.1.2"
   }
 }

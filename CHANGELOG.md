@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- CI on GitHub Actions: type-check and tests on Node 22 and 24 (Linux) and Node 24 (Windows),
+  plus a packed-CLI smoke test on Node 20.
+- `npm run typecheck` (`tsc`, TypeScript as a devDependency).
+
 ## [0.1.0] - 2026-12-27
 
 ### Added
