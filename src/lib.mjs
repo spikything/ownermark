@@ -5,6 +5,8 @@ import { createHash, sign as edSign, verify as edVerify } from 'node:crypto';
 /** @typedef {{ signature?: string, [key: string]: unknown }} Manifest */
 
 export const MANIFEST_NAME = 'ownermark.json';
+export const PRIVATE_KEY_NAME = 'ownermark-key.pem';
+export const PUBLIC_KEY_NAME = 'ownermark-public.pem';
 export const ALG = 'ed25519';
 
 /** @param {Uint8Array} bytes */

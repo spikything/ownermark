@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Core signing library (`src/lib.mjs`): sha256 file hashing, canonical manifest bytes,
   Ed25519 sign/verify.
 - Test suite using Node's built-in test runner (`npm test`), tests in TypeScript.
+- CLI entry point `ownermark` with `--help` and `--version`.
+- `ownermark init`: creates the Ed25519 keypair, writes `OWNERMARK.md` (author, repo, key
+  fingerprint, how to prove ownership) and adds the private key to `.gitignore`. Author and
+  repo come from `--name`/`--repo`, then `package.json`, then git. Refuses to replace keys
+  without `--force`.
 - JSDoc types on `src/*.mjs` and `tsconfig.json` (`checkJs`, strict) for type-checking
   without a build step.
 - File naming: manifest `ownermark.json`, keys `ownermark-key.pem` (secret) and
