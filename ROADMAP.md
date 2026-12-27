@@ -4,8 +4,6 @@ Planned work for the `ownermark` CLI. Items move to [CHANGELOG.md](CHANGELOG.md)
 
 ## Next
 
-- [ ] **Publish from CI with provenance** - release workflow on version tags running
-  `npm publish --provenance`. Shows "built and signed by GitHub Actions" on npm; no local 2FA.
 - [ ] **Dogfood** - sign our own release files with `ownermark sign`, commit
   `ownermark-public.pem` and `OWNERMARK.md`. Proves the CLI is ours and gives the site a real
   example.
