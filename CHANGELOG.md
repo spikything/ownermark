@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Release workflow: pushing a `v*` tag type-checks, tests and stages an npm release via trusted
   publishing with provenance; it goes live after 2FA approval on npm. Steps in `RELEASING.md`.
 
+### Fixed
+- `init` writes `OWNERMARK.md` with LF line endings even from a CRLF (Windows) checkout;
+  `.gitattributes` forces LF in the repo.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

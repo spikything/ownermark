@@ -55,7 +55,8 @@ export function init({ dir = '.', name, repo, force = false, date = new Date() }
 
   const author = name ?? detectAuthor(dir);
   const repoUrl = repo ? normalizeRepo(repo) : detectRepo(dir);
-  const template = readFileSync(new URL('../templates/OWNERMARK.md', import.meta.url), 'utf8');
+  const templateUrl = new URL('../templates/OWNERMARK.md', import.meta.url);
+  const template = readFileSync(templateUrl, 'utf8').replace(/\r\n/g, '\n');
   /** @type {Record<string, string>} */
   const vars = { author: author || UNSET, repo: repoUrl || UNSET, fingerprint, date: date.toISOString().slice(0, 10) };
   writeFileSync(join(dir, DOC_NAME), template.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? ''));
