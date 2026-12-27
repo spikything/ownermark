@@ -1,6 +1,6 @@
 {
   "name": "ownermark",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Sign your builds with a key you hold. Prove they're yours.",
   "keywords": [
     "ownership",
@@ -30,7 +30,7 @@
     "CHANGELOG.md"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "test": "node --test"

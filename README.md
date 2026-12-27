@@ -6,7 +6,7 @@ Ownermark hashes every file in your build, signs the list with an Ed25519 key on
 and drops a small `ownermark.json` next to your files. Anyone with your public key can check it
 - against a local folder or a live site. No server, no account.
 
-> **Status:** early. The CLI is not published yet. See <https://ownermark.dev>.
+> **Status:** early (0.x) - the manifest format and CLI may still change. See <https://ownermark.dev>.
 
 ## Quick start
 
@@ -53,7 +53,7 @@ identity and a date - `init` writes an `OWNERMARK.md` explaining how.
 
 ## Requirements
 
-Node.js 18+. No runtime dependencies (uses `node:crypto`).
+Node.js 20+. No runtime dependencies.
 
 ## License
 

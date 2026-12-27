@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
 ### Added
 - Core signing library (`src/lib.mjs`): sha256 file hashing, canonical manifest bytes,
   Ed25519 sign/verify.
@@ -36,5 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Placeholder release reserving the `ownermark` name on npm.
 - MIT licence, README, package manifest.
 
-[Unreleased]: https://github.com/spikything/ownermark/compare/v0.0.1...HEAD
+### Notes
+- 0.0.1 is an empty placeholder; 0.1.0 is the first working release (requires Node 20+).
+
+[Unreleased]: https://github.com/spikything/ownermark/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/spikything/ownermark/compare/v0.0.1...v0.1.0
 [0.0.1]: https://github.com/spikything/ownermark/releases/tag/v0.0.1
