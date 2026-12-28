@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `init --key <path>` reuses an existing private key (e.g. from another project) instead of
+  making a new one. `Key created` comes from the `OWNERMARK.md` beside that key when it names the
+  same key. Running it with the key already in place no longer needs `--force`.
+
 ## [0.3.1] - 2026-12-28
 
 ### Fixed

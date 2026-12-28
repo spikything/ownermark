@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
+import { createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from 'node:crypto';
 import { init, normalizeRepo } from '../src/commands/init.mjs';
 import { DOC_NAME } from '../src/lib.mjs';
 
@@ -63,6 +63,48 @@ describe('init', () => {
   it('skips .gitignore when a pattern already covers the key', () => {
     writeFileSync(join(dir, '.gitignore'), '*.pem\n');
     assert.equal(init({ dir, name: 'Jane', repo: 'jane/site' }).gitignored, false);
+  });
+
+  it('reuses a key from another project, keeping its creation date', () => {
+    const old = join(dir, 'old');
+    const first = init({ dir: old, name: 'Jane', repo: 'jane/old', date: new Date('2025-03-04') });
+    const next = join(dir, 'next');
+    const r = init({ dir: next, name: 'Jane', repo: 'jane/next', key: join(old, 'ownermark-key.pem') });
+    assert.equal(r.fingerprint, first.fingerprint);
+    assert.equal(r.created, '2025-03-04');
+    assert.equal(read('next/ownermark-public.pem'), read('old/ownermark-public.pem'));
+    const doc = read(`next/${DOC_NAME}`);
+    assert.match(doc, /\*\*Key created:\*\* 2025-03-04/);
+    assert.match(doc, /\*\*Source of record:\*\* https:\/\/github.com\/jane\/next\n/);
+  });
+
+  it('reuses a key with no OWNERMARK.md beside it', () => {
+    init({ dir: join(dir, 'old'), name: 'Jane', repo: 'jane/old' });
+    writeFileSync(join(dir, 'loose-key.pem'), read('old/ownermark-key.pem'));
+    const r = init({ dir: join(dir, 'next'), key: join(dir, 'loose-key.pem'), date: new Date('2026-01-02') });
+    assert.equal(r.created, '');
+    assert.match(read(`next/${DOC_NAME}`), /\*\*Key created:\*\* 2026-01-02/);
+  });
+
+  it('accepts a reused key already in place, refuses a different one', () => {
+    const first = init({ dir, name: 'Jane', repo: 'jane/site', date: new Date('2025-03-04') });
+    const own = join(dir, 'ownermark-key.pem');
+    const r = init({ dir, name: 'Jane', repo: 'jane/site', key: own });
+    assert.equal(r.fingerprint, first.fingerprint);
+    assert.equal(r.created, '2025-03-04');
+    const other = join(dir, 'other');
+    init({ dir: other });
+    assert.throws(() => init({ dir, key: join(other, 'ownermark-key.pem') }), /already exists/);
+  });
+
+  it('rejects a missing or non-Ed25519 key', () => {
+    assert.throws(() => init({ dir, key: join(dir, 'nope.pem') }), /key not found/);
+    writeFileSync(join(dir, 'junk.pem'), 'junk');
+    assert.throws(() => init({ dir, key: join(dir, 'junk.pem') }), /not a private key/);
+    const rsa = generateKeyPairSync('rsa', { modulusLength: 1024 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+    writeFileSync(join(dir, 'rsa.pem'), rsa);
+    assert.throws(() => init({ dir, key: join(dir, 'rsa.pem') }), /not an Ed25519 key/);
+    assert.equal(existsSync(join(dir, 'ownermark-key.pem')), false);
   });
 
   it('creates the target dir', () => {

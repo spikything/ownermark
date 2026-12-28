@@ -26,6 +26,14 @@ npx ownermark verify https://example.com        # check a folder or live site
 Creates `ownermark-key.pem` (**secret** - never commit or publish), `ownermark-public.pem`
 (publish this) and `OWNERMARK.md` (records whose key it is and how to prove it).
 
+To use one identity across projects, reuse an existing key instead of making a new one:
+
+```bash
+npx ownermark init --key ../other-project/ownermark-key.pem
+```
+
+The key is copied in, and `Key created` is taken from the `OWNERMARK.md` beside it.
+
 ### 2. Sign
 
 Hashes every file in the build folder (default `dist`) and writes a signed `ownermark.json`
