@@ -24,7 +24,7 @@ Arguments:
   dir|url              Local build folder or live site URL
 
 Options:
-  -k, --key <path|url> Public key (default: ./${PUBLIC_KEY_NAME})
+  -k, --key <path|url> Public key (default: ${PUBLIC_KEY_NAME} in <dir|url>, then ./)
       --json           Print the result as JSON`;
 
 /**
@@ -53,6 +53,7 @@ export async function run(values, positionals) {
       console.log(`  owner (claimed): ${safe([r.owner.author, r.owner.repo].filter(Boolean).join(' - '))}`);
       if (!r.owner.keyMatches) console.log(`  warning: ${DOC_NAME} names a different key than the one that signed this build`);
     }
+    if (r.keyFromTarget) console.log(`  note: key read from the target itself - compare its id with one the owner publishes elsewhere`);
   } else {
     console.error(`${cross(process.stderr)} NOT PROVEN: ${safe(r.reason)}`);
     for (const p of r.problems.slice(0, MAX_LISTED)) console.error(`  - ${safe(p)}`);
@@ -64,7 +65,7 @@ export async function run(values, positionals) {
 
 /**
  * @typedef {{ author: string, repo: string, source: string, keyMatches: boolean }} Owner
- * @typedef {{ ok: boolean, reason: string, target: string, keyId: string, project: string,
+ * @typedef {{ ok: boolean, reason: string, target: string, keyId: string, keyFromTarget: boolean, project: string,
  *   builtAt: string, total: number, matched: number, problems: string[], extra: string[],
  *   owner: Owner | null }} VerifyResult
  */
@@ -73,13 +74,14 @@ export async function run(values, positionals) {
  * @param {{ target: string, key?: string, cwd?: string }} opts
  * @returns {Promise<VerifyResult>}
  */
-export async function verify({ target, key = PUBLIC_KEY_NAME, cwd = '.' }) {
-  const publicKey = createPublicKey(await loadKey(key, cwd));
-  const keyId = keyFingerprint(publicKey);
+export async function verify({ target, key, cwd = '.' }) {
   const source = isUrl(target) ? urlSource(target) : dirSource(resolve(cwd, target), target);
+  const { bytes, keyFromTarget } = await loadKey(key, source, target, cwd);
+  const publicKey = createPublicKey(bytes);
+  const keyId = keyFingerprint(publicKey);
 
   /** @type {VerifyResult} */
-  const r = { ok: false, reason: '', target, keyId, project: '', builtAt: '', total: 0, matched: 0, problems: [], extra: [], owner: null };
+  const r = { ok: false, reason: '', target, keyId, keyFromTarget, project: '', builtAt: '', total: 0, matched: 0, problems: [], extra: [], owner: null };
   /** @param {string} reason */
   const fail = (reason) => Object.assign(r, { reason });
 
@@ -158,14 +160,27 @@ const isUrl =(s) => /^https?:\/\//i.test(s);
 const isSafePath = (p) => !!p && !p.includes('\\') && !p.includes(':') && !p.split('/').some((s) => s === '' || s === '.' || s === '..');
 
 /**
- * @param {string} key
+ * --key if given, else the target's own key, else ./ownermark-public.pem.
+ * @param {string | undefined} key
+ * @param {{ read: (rel: string) => Promise<Buffer> }} source
+ * @param {string} target
  * @param {string} cwd
+ * @returns {Promise<{ bytes: Buffer, keyFromTarget: boolean }>}
  */
-async function loadKey(key, cwd) {
-  if (isUrl(key)) return fetchBytes(key);
-  const path = resolve(cwd, key);
-  if (!existsSync(path)) throw new Error(`public key not found: ${key} (pass --key <path|url>)`);
-  return readFileSync(path);
+async function loadKey(key, source, target, cwd) {
+  if (key) {
+    if (isUrl(key)) return { bytes: await fetchBytes(key), keyFromTarget: false };
+    const path = resolve(cwd, key);
+    if (!existsSync(path)) throw new Error(`public key not found: ${key} (pass --key <path|url>)`);
+    return { bytes: readFileSync(path), keyFromTarget: false };
+  }
+  try {
+    return { bytes: await source.read(PUBLIC_KEY_NAME), keyFromTarget: true };
+  } catch {
+    const path = resolve(cwd, PUBLIC_KEY_NAME);
+    if (existsSync(path)) return { bytes: readFileSync(path), keyFromTarget: false };
+    throw new Error(`public key not found in ${target} or ./${PUBLIC_KEY_NAME} (pass --key <path|url>)`);
+  }
 }
 
 /** @param {string} url */

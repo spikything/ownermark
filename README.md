@@ -51,7 +51,9 @@ npx ownermark verify dist
 npx ownermark verify https://example.com --key https://you.dev/ownermark-public.pem
 ```
 
-The public key comes from `--key <path|url>` (default `./ownermark-public.pem`). Exit code 0 =
+The public key comes from `--key <path|url>`, else `ownermark-public.pem` in the folder or URL
+being verified, else `./ownermark-public.pem`. A key read from the target only shows the build is
+self-consistent - compare its key id with one the owner publishes elsewhere. Exit code 0 =
 proven, 1 = not proven; `--json` prints the full result. Files in a local folder that the
 signature doesn't cover are noted but don't fail the check.
 

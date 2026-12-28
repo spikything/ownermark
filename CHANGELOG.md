@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `verify` without `--key` now reads `ownermark-public.pem` from the folder or URL being
+  verified first, then falls back to `./ownermark-public.pem`. A key taken from the target is
+  flagged (`keyFromTarget` in `--json`).
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

@@ -144,6 +144,20 @@ describe('verify (folder)', () => {
 
   it('errors when the public key is missing', async () => {
     await assert.rejects(verify({ target: 'dist', cwd, key: 'nope.pem' }), /public key not found/);
+    rmSync(join(cwd, 'ownermark-public.pem'));
+    await assert.rejects(check(), /public key not found in dist/);
+  });
+
+  it('defaults to the key in the target folder over ./', async () => {
+    writeFileSync(dist('ownermark-public.pem'), readFileSync(join(cwd, 'ownermark-public.pem')));
+    rmSync(join(cwd, 'ownermark-public.pem'));
+    const r = await check();
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(r.keyFromTarget, true);
+  });
+
+  it('falls back to ./ when the target has no key', async () => {
+    assert.equal((await check()).keyFromTarget, false);
   });
 });
 
@@ -172,6 +186,14 @@ describe('verify (url)', () => {
     const r = await verify({ target: `${base}/site`, cwd, key: `${base}/key.pem` });
     assert.equal(r.ok, true, r.reason);
     assert.equal(r.matched, 2);
+  });
+
+  it('fetches the key from the site by default', async () => {
+    writeFileSync(dist('ownermark-public.pem'), readFileSync(join(cwd, 'ownermark-public.pem')));
+    rmSync(join(cwd, 'ownermark-public.pem'));
+    const r = await verify({ target: `${base}/site`, cwd });
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(r.keyFromTarget, true);
   });
 
   it('fails when the live site serves a changed file', async () => {
