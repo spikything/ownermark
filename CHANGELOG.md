@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
 ### Added
 
 - `init --key <path>` reuses an existing private key (e.g. from another project) instead of
@@ -102,7 +104,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Notes
 - 0.0.1 is an empty placeholder; 0.1.0 is the first working release (requires Node 20+).
 
-[Unreleased]: https://github.com/spikything/ownermark/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/spikything/ownermark/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/spikything/ownermark/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/spikything/ownermark/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/spikything/ownermark/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/spikything/ownermark/compare/v0.1.1...v0.2.0
