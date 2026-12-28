@@ -2,7 +2,7 @@ import { createPublicKey } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MANIFEST_NAME, PUBLIC_KEY_NAME, DOC_NAME, FORMAT_VERSION, sha256, verifyManifest, keyFingerprint, parseOwnerDoc, walk } from '../lib.mjs';
-import { scanning, tick, cross, safe, safeJson } from '../ui.mjs';
+import { scanning, tick, cross, safe, safeJson, BULLET } from '../ui.mjs';
 
 const CONCURRENCY = 8;
 const TIMEOUT_MS = 15_000;
@@ -48,18 +48,22 @@ export async function run(values, positionals) {
   }
   if (r.ok) {
     console.log(`${tick(process.stdout)} PROVEN ${r.matched}/${r.total} files match`);
-    console.log(`  signed ${safe(r.builtAt.slice(0, 10))} by key ${r.keyId.slice(0, 16)}...${r.project ? ` (${safe(r.project)})` : ''}`);
+    console.log(`${BULLET} Signed ${safe(r.builtAt.slice(0, 10))} by key ${r.keyId.slice(0, 16)}...${r.project ? ` (${safe(r.project)})` : ''}`);
     if (r.owner) {
-      console.log(`  owner (claimed): ${safe([r.owner.author, r.owner.repo].filter(Boolean).join(' - '))}`);
-      if (!r.owner.keyMatches) console.log(`  warning: ${DOC_NAME} names a different key than the one that signed this build`);
+      console.log(`${BULLET} Owner (claimed): ${safe([r.owner.author, r.owner.repo].filter(Boolean).join(' - '))}`);
+      if (!r.owner.keyMatches) console.log(`${BULLET} Warning: ${DOC_NAME} names a different key than the one that signed this build`);
     }
-    if (r.keyFromTarget) console.log(`  note: key read from the target itself - compare its id with one the owner publishes elsewhere`);
+    if (r.keyFromTarget) {
+      console.log(`${BULLET} Note: Key read from the target itself.`);
+      console.log(`          To verify independently, pass --key with the key the owner publishes elsewhere.`);
+      console.log(`          See: npx ownermark verify --help`);
+    }
   } else {
     console.error(`${cross(process.stderr)} NOT PROVEN: ${safe(r.reason)}`);
-    for (const p of r.problems.slice(0, MAX_LISTED)) console.error(`  - ${safe(p)}`);
-    if (r.problems.length > MAX_LISTED) console.error(`  ...and ${r.problems.length - MAX_LISTED} more`);
+    for (const p of r.problems.slice(0, MAX_LISTED)) console.error(`${BULLET} ${safe(p)}`);
+    if (r.problems.length > MAX_LISTED) console.error(`${BULLET} ...and ${r.problems.length - MAX_LISTED} more`);
   }
-  if (r.extra.length) console.log(`  note: ${r.extra.length} file(s) in the folder are not covered by the signature`);
+  if (r.extra.length) console.log(`${BULLET} Note: ${r.extra.length} file(s) in the folder are not covered by the signature`);
   return r.ok ? 0 : 1;
 }
 

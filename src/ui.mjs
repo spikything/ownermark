@@ -58,11 +58,27 @@ function paint(stream, colour, s) {
  */
 const mark = (stream, symbol, colour) => paint(stream, WHITE, '{') + paint(stream, colour, symbol) + paint(stream, WHITE, '}');
 
-/** @param {NodeJS.WriteStream} stream */
-export const tick = (stream) => mark(stream, '✓', GREEN);
+/**
+ * Legacy Windows console fonts (conhost: plain cmd / PowerShell on Win10) lack ✓ and ✗.
+ * Same allowlist as sindresorhus/is-unicode-supported.
+ */
+function unicodeSupported() {
+  if (process.platform !== 'win32') return process.env.TERM !== 'linux';
+  const { env } = process;
+  return !!env.WT_SESSION || !!env.TERMINUS_SUBLIME || !!env.CI || env.ConEmuTask === '{cmd::Cmder}'
+    || env.TERM_PROGRAM === 'vscode' || env.TERM_PROGRAM === 'Terminus-Sublime'
+    || env.TERM === 'xterm-256color' || env.TERM === 'alacritty' || env.TERMINAL_EMULATOR === 'JetBrains-JediTerm';
+}
+const UNICODE = unicodeSupported();
+
+/** Prefix for detail lines under a result. */
+export const BULLET = '  •';
 
 /** @param {NodeJS.WriteStream} stream */
-export const cross = (stream) => mark(stream, '✗', RED);
+export const tick = (stream) => mark(stream, UNICODE ? '✓' : '√', GREEN);
+
+/** @param {NodeJS.WriteStream} stream */
+export const cross = (stream) => mark(stream, UNICODE ? '✗' : '×', RED);
 
 /**
  * Animate `{░} SCANNING...` in place until the returned stop() is awaited. No-op off a TTY.

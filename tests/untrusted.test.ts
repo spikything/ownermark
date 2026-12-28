@@ -63,7 +63,7 @@ describe('verify output from a hostile site', () => {
     const r = verify();
     assert.equal(r.status, 0, r.out);
     assertClean(r.out);
-    assert.match(r.stdout, /owner \(claimed\): x.*pwned/);
+    assert.match(r.stdout, /Owner \(claimed\): x.*pwned/);
   });
 
   it('cleans file names on a failed build', () => {
@@ -96,7 +96,7 @@ describe('verify output from a hostile site', () => {
     const r = verify();
     assert.equal(r.status, 0, r.out);
     assertClean(r.out);
-    assert.match(r.stdout, /owner \(claimed\): x/);
+    assert.match(r.stdout, /Owner \(claimed\): x/);
   });
 
   it('caps very long fields', () => {
