@@ -1,17 +1,17 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/ownermark-icon-dark-bg.svg">
-  <img src="assets/ownermark-icon-light-bg.svg" alt="Ownermark logo" width="96">
-</picture>
+<img src="assets/ownermark-logo-universal.svg" alt="Ownermark.dev" height="36">
 
-# Ownermark™
+### Prove the code is yours
 
-Sign your builds with a key you hold. Prove they're yours.
+Only you can sign it, with your private key. Anyone can verify it with your public key, even on a copy running elsewhere.
+
+Other tools sign packages, containers or binaries. Ownermark solves a different problem: showing that the code and associated files of a website, web app or game someone else is serving is your build.
 
 Ownermark hashes every file in your build, signs the list with an Ed25519 key only you hold,
-and drops a small `ownermark.json` next to your files. Anyone with your public key can check it
-- against a local folder or a live site. No server, no account.
+and drops a small `ownermark.json` next to your files. Anyone can check it with you public key, either against a local folder or a live site.
 
-> **Status:** early (0.x) - the manifest format and CLI may still change. See <https://ownermark.dev>.
+No server, no account, no tracking, no dependencies.
+
+> **Status:** early (0.x) - the manifest format and CLI may still change. See <https://ownermark.dev>
 
 ## Quick start
 
@@ -22,10 +22,12 @@ npx ownermark verify https://example.com        # check a folder or live site
 ```
 
 ### 1. Init
+
 Creates `ownermark-key.pem` (**secret** - never commit or publish), `ownermark-public.pem`
 (publish this) and `OWNERMARK.md` (records whose key it is and how to prove it).
 
 ### 2. Sign
+
 Hashes every file in the build folder (default `dist`) and writes a signed `ownermark.json`
 into it. Run it after each build, e.g. `"postbuild": "ownermark sign dist"`.
 
@@ -35,6 +37,7 @@ anyone without it; `--strict` makes that an error. It refuses to sign a build th
 private key.
 
 ### 3. Verify
+
 Checks the signature against your public key, then re-hashes every listed file. One changed
 byte fails verification. Works on a local folder or a live site URL (files are downloaded and
 re-hashed).
@@ -62,9 +65,11 @@ identity and a date - `init` writes an `OWNERMARK.md` explaining how.
 
 ## Requirements
 
-Node.js 20+. No runtime dependencies.
+The project uses TypeScript for type safety and Node.js 20+ for its internal crypto tools.
+
+For maximum safety there are no other build or runtime dependencies.
 
 ## License
 
-Code: [MIT](LICENSE). "Ownermark" name and logo are trademarks and are not licensed under MIT.
-Hosted services at ownermark.dev are separate and governed by their own terms.
+Code: [MIT](LICENSE). "Ownermark.dev" name and logo are trademarks and are not licensed under MIT.
+Any hosted services at ownermark.dev are separate and governed by their own terms.
