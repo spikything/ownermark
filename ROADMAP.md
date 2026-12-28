@@ -21,7 +21,6 @@ Planned work for the `ownermark` CLI. Items move to [CHANGELOG.md](CHANGELOG.md)
 - [ ] `ownermark challenge` / `prove` - sign and check a nonce, replacing the `node -e`
   one-liners in `OWNERMARK.md`.
 - [ ] Config in `package.json` (`"ownermark": { "dir", "key", "project" }`).
-- [ ] Ignore list for `sign` (e.g. `.DS_Store`, `*.map`), via config or `--ignore`.
 - [ ] GitHub Action (`@ownermark/action`) to sign builds and verify deployments.
 
 ## Housekeeping

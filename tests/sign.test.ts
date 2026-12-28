@@ -87,6 +87,26 @@ describe('sign', () => {
     assert.throws(() => sign({ cwd: bare, env: {}, strict: true }), /no key found/);
   });
 
+  it('skips files the server will not serve or the user ignores', () => {
+    writeFileSync(join(cwd, 'dist', '.htaccess'), '<Files "state.json">\n  Require all denied\n</Files>\n');
+    writeFileSync(join(cwd, 'dist', 'state.json'), '{}');
+    writeFileSync(join(cwd, 'dist', '.ownermarkignore'), '*.map\n');
+    writeFileSync(join(cwd, 'dist', 'assets', 'app.js.map'), '{}');
+    writeFileSync(join(cwd, 'dist', 'notes.txt'), 'x');
+    const r = sign({ cwd, env: {}, ignore: ['notes.txt'] });
+    assert.deepEqual(Object.keys(readManifest().files), ['assets/app.js', 'index.html']);
+    assert.deepEqual(r.ignored, ['.htaccess', '.ownermarkignore', 'assets/app.js.map', 'notes.txt', 'state.json']);
+  });
+
+  it('refuses a private key in the build even when ignored', () => {
+    writeFileSync(join(cwd, 'dist', 'ownermark-key.pem'), 'oops');
+    assert.throws(() => sign({ cwd, env: {}, ignore: ['*.pem'] }), /private key found/);
+  });
+
+  it('fails when every file is ignored', () => {
+    assert.throws(() => sign({ cwd, env: {}, ignore: ['*'] }), /no files to sign/);
+  });
+
   it('refuses to sign a build containing the private key', () => {
     writeFileSync(join(cwd, 'dist', 'assets', 'ownermark-key.pem'), 'oops');
     assert.throws(() => sign({ cwd, env: {} }), /private key found in build at assets\/ownermark-key.pem/);

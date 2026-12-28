@@ -44,6 +44,12 @@ CI), then `./ownermark-key.pem`. With no key it warns and skips, so builds still
 anyone without it; `--strict` makes that an error. It refuses to sign a build that contains the
 private key.
 
+Files a web server won't serve are left out, so a live site can still verify: `.ht*`,
+`web.config`, anything an `.htaccess` in the build denies with `Require all denied` or
+`Deny from all`, plus OS/VCS junk (`.DS_Store`, `Thumbs.db`, `.git/`). To skip more, list
+gitignore-style patterns in `.ownermarkignore` in the build folder (`!pattern` un-ignores a
+default), or pass `--ignore <glob>`. With Vite, put `.ownermarkignore` in `public/`.
+
 ### 3. Verify
 
 Checks the signature against your public key, then re-hashes every listed file. One changed

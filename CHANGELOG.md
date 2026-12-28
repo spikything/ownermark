@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `sign` skips files a web server won't serve, so live verify no longer fails on them: `.ht*`,
+  `web.config`, and files or folders an `.htaccess` in the build denies (`Require all denied`,
+  `Deny from all`). Also skips `.DS_Store`, `Thumbs.db`, `desktop.ini`, `.git/`, `.svn/`, `.hg/`.
+- `.ownermarkignore` in the build folder and `sign --ignore <glob>` skip more files
+  (gitignore-style; `!pattern` un-ignores).
+
 ## [0.4.0] - 2026-12-28
 
 ### Added
