@@ -1,6 +1,6 @@
 {
   "name": "ownermark",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Sign your builds with a key you hold. Prove they're yours.",
   "keywords": [
     "ownership",
