@@ -1,6 +1,6 @@
 import { describe, it, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createPublicKey } from 'node:crypto';
@@ -31,6 +31,24 @@ describe('sign', () => {
     assert.equal(m.alg, 'ed25519');
     assert.equal(m.project, 'jane-site');
     assert.equal(m.keyId, keyFingerprint(publicKey()));
+  });
+
+  it('adds the owner from OWNERMARK.md to the signed manifest', () => {
+    const r = sign({ cwd, env: {} });
+    assert.deepEqual(readManifest().owner, { author: 'Jane', repo: 'https://github.com/jane/site' });
+    assert.equal(r.ownerWarning, '');
+  });
+
+  it('leaves owner out without OWNERMARK.md, or when it names another key', () => {
+    const doc = readFileSync(join(cwd, 'OWNERMARK.md'), 'utf8');
+    rmSync(join(cwd, 'OWNERMARK.md'));
+    sign({ cwd, env: {} });
+    assert.equal('owner' in readManifest(), false);
+
+    writeFileSync(join(cwd, 'OWNERMARK.md'), doc.replace(/`[0-9a-f]{64}`/, '`' + '0'.repeat(64) + '`'));
+    const r = sign({ cwd, env: {} });
+    assert.equal('owner' in readManifest(), false);
+    assert.match(r.ownerWarning ?? '', /different key/);
   });
 
   it('hashes every file with forward-slash paths', () => {

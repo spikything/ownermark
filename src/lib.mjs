@@ -21,6 +21,23 @@ export function sha256(bytes) {
 }
 
 /**
+ * Author, repo and key fingerprint from an OWNERMARK.md written by init. Unset fields are ''.
+ * @param {string} text
+ */
+export function parseOwnerDoc(text) {
+  /** @param {string} label */
+  const field = (label) => {
+    const v = text.match(new RegExp(`^- \\*\\*${label}:\\*\\*(.*)$`, 'm'))?.[1].trim() ?? '';
+    return v === UNSET ? '' : v;
+  };
+  return {
+    author: field('Author'),
+    repo: field('Source of record'),
+    keyId: field('Public key SHA-256 \\(SPKI/DER\\)').replace(/`/g, ''),
+  };
+}
+
+/**
  * Key ID: sha256 of the public key (SPKI/DER).
  * @param {KeyObject} publicKey
  */

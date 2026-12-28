@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
+import { safe } from './ui.mjs';
 
 /**
  * @typedef {{
@@ -62,7 +63,9 @@ export async function main(argv) {
 main(process.argv.slice(2)).then(
   (code) => (process.exitCode = code),
   (err) => {
-    console.error(`ownermark: ${err.message}`);
+    // Messages can carry untrusted text (e.g. fetched content); keep only their own line breaks.
+    const msg = String(err?.message ?? err).split('\n').map((l) => safe(l, Infinity)).join('\n');
+    console.error(`ownermark: ${msg}`);
     process.exitCode = 1;
   },
 );

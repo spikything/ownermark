@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -98,31 +98,48 @@ describe('verify (folder)', () => {
     assert.deepEqual(r.extra, ['extra.txt']);
   });
 
-  it('has no owner when the build has no OWNERMARK.md', async () => {
-    assert.equal((await check()).owner, null);
-  });
-
-  it('shows the claimed owner from a signed OWNERMARK.md', async () => {
-    copyFileSync(join(cwd, 'OWNERMARK.md'), dist('OWNERMARK.md'));
-    sign({ cwd, env: {}, project: 'jane-site' });
+  it('shows the claimed owner from the manifest', async () => {
     const r = await check();
     assert.equal(r.ok, true, r.reason);
-    assert.deepEqual(r.owner, { author: 'Jane', repo: 'https://github.com/jane/site', keyMatches: true });
+    assert.deepEqual(r.owner, { author: 'Jane', repo: 'https://github.com/jane/site', source: 'ownermark.json', keyMatches: true });
   });
 
-  it('ignores an OWNERMARK.md added after signing', async () => {
-    copyFileSync(join(cwd, 'OWNERMARK.md'), dist('OWNERMARK.md'));
-    const r = await check();
-    assert.equal(r.ok, true, r.reason);
-    assert.equal(r.owner, null);
-    assert.deepEqual(r.extra, ['OWNERMARK.md']);
-  });
+  describe('without a manifest owner', () => {
+    // Move OWNERMARK.md out of the project so sign leaves owner out of the manifest.
+    const doc = () => readFileSync(join(cwd, 'OWNERMARK.md'), 'utf8');
+    const signWithout = () => {
+      rmSync(join(cwd, 'OWNERMARK.md'));
+      sign({ cwd, env: {}, project: 'jane-site' });
+    };
 
-  it('flags an OWNERMARK.md naming a different key', async () => {
-    const doc = readFileSync(join(cwd, 'OWNERMARK.md'), 'utf8').replace(/`[0-9a-f]{64}`/, '`' + '0'.repeat(64) + '`');
-    writeFileSync(dist('OWNERMARK.md'), doc);
-    sign({ cwd, env: {}, project: 'jane-site' });
-    assert.equal((await check()).owner?.keyMatches, false);
+    it('has no owner when the build has no OWNERMARK.md', async () => {
+      signWithout();
+      assert.equal((await check()).owner, null);
+    });
+
+    it('falls back to a signed OWNERMARK.md in the build', async () => {
+      writeFileSync(dist('OWNERMARK.md'), doc());
+      signWithout();
+      const r = await check();
+      assert.equal(r.ok, true, r.reason);
+      assert.deepEqual(r.owner, { author: 'Jane', repo: 'https://github.com/jane/site', source: 'OWNERMARK.md', keyMatches: true });
+    });
+
+    it('ignores an OWNERMARK.md added after signing', async () => {
+      const text = doc();
+      signWithout();
+      writeFileSync(dist('OWNERMARK.md'), text);
+      const r = await check();
+      assert.equal(r.ok, true, r.reason);
+      assert.equal(r.owner, null);
+      assert.deepEqual(r.extra, ['OWNERMARK.md']);
+    });
+
+    it('flags an OWNERMARK.md naming a different key', async () => {
+      writeFileSync(dist('OWNERMARK.md'), doc().replace(/`[0-9a-f]{64}`/, '`' + '0'.repeat(64) + '`'));
+      signWithout();
+      assert.equal((await check()).owner?.keyMatches, false);
+    });
   });
 
   it('errors when the public key is missing', async () => {

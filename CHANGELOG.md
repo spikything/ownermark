@@ -9,8 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `verify` shows an animated `{░▒▓█} SCANNING...` indicator while it checks.
-- `verify` shows `owner (claimed): <author> - <repo>` when the signed build includes an
-  unchanged `OWNERMARK.md`, and warns if it names a different key. `--json` adds `owner`.
+- `sign` adds the author and repo from `OWNERMARK.md` to the manifest as a signed `owner` field
+  (skipped, with a warning, if the doc names a different key).
+- `verify` shows `owner (claimed): <author> - <repo>` from the manifest, or else from a signed,
+  unchanged `OWNERMARK.md` in the build (warning if it names a different key). `--json` adds
+  `owner`.
 - Terminal output uses the logo mark: white braces around a green `{✓}` or red `{✗}` (`init`,
   `sign`, `verify`). Plain text when piped, with `--json`, or with `NO_COLOR`.
 - Logo in the README, with light and dark theme variants.
@@ -18,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - CI also runs type-check and tests on Node 26 (Linux).
 - `@types/node` pinned to `^20`, so type-check flags APIs newer than the minimum supported Node.
+
+### Security
+- `verify` cleans text a site supplies (project, owner, date, file names, error messages) before
+  printing: control characters, bidi overrides, zero-width characters and line separators are
+  removed and each field is length-capped, so a hostile manifest can't inject terminal escape
+  codes, forge output lines or disguise names. `--json` escapes the same characters as `\uXXXX`.
 
 ## [0.1.1] - 2026-12-27
 

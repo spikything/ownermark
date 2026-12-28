@@ -7,6 +7,32 @@ const FRAME_MS = 80;
 // One full ░ -> █ -> ░ sweep, so fast local checks still show the animation.
 const MIN_SCAN_MS = (SHADES.length + 1) * FRAME_MS;
 
+// Control (C0, DEL, C1), invisible format (bidi overrides, zero-width) and line/paragraph
+// separators: anything that could drive the terminal or disguise what is printed.
+const UNSAFE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+const MAX_FIELD = 300;
+
+/**
+ * Untrusted text (e.g. from a verified site) made safe to print: unsafe chars removed, length capped.
+ * @param {unknown} s
+ * @param {number} [max]
+ */
+export function safe(s, max = MAX_FIELD) {
+  const t = String(s).replace(UNSAFE, '');
+  return t.length > max ? `${t.slice(0, max)}...` : t;
+}
+
+/**
+ * JSON with unsafe chars as \uXXXX escapes, so it is safe to print yet parses to the same value.
+ * @param {unknown} value
+ */
+export function safeJson(value) {
+  // A raw \n is indentation: JSON.stringify already escapes newlines inside strings.
+  return JSON.stringify(value, null, 2).replace(UNSAFE, (c) =>
+    c === '\n' ? c : c.split('').map((u) => `\\u${u.charCodeAt(0).toString(16).padStart(4, '0')}`).join(''),
+  );
+}
+
 /**
  * Colour and animation only on a TTY that supports colour (honours NO_COLOR / FORCE_COLOR).
  * @param {NodeJS.WriteStream} stream

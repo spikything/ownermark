@@ -39,8 +39,9 @@ Checks the signature against your public key, then re-hashes every listed file. 
 byte fails verification. Works on a local folder or a live site URL (files are downloaded and
 re-hashed).
 
-If the signed build includes `OWNERMARK.md` (e.g. copy it into `public/`), verify also shows
-its author and repo as the claimed owner. An unsigned `OWNERMARK.md` is ignored.
+Verify also shows the claimed owner (author and repo). `sign` copies them from your project's
+`OWNERMARK.md` into the signed manifest; for older manifests, verify falls back to a signed
+`OWNERMARK.md` inside the build. An unsigned `OWNERMARK.md` is ignored.
 
 ```bash
 npx ownermark verify dist

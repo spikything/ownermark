@@ -1,8 +1,8 @@
 import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { MANIFEST_NAME, PRIVATE_KEY_NAME, ALG, FORMAT_VERSION, sha256, signManifest, keyFingerprint, walk } from '../lib.mjs';
-import { tick } from '../ui.mjs';
+import { MANIFEST_NAME, PRIVATE_KEY_NAME, DOC_NAME, ALG, FORMAT_VERSION, sha256, signManifest, keyFingerprint, parseOwnerDoc, walk } from '../lib.mjs';
+import { tick, safe } from '../ui.mjs';
 
 export const KEY_ENV = 'OWNERMARK_KEY';
 
@@ -16,6 +16,7 @@ export const options = {
 export const help = `Usage: ownermark sign [dir] [options]
 
 Hash every file in a build folder and write a signed ${MANIFEST_NAME} into it.
+Author and repo from ./${DOC_NAME} are included as the owner.
 
 Arguments:
   dir                  Build folder (default: dist)
@@ -37,6 +38,8 @@ export function run(values, positionals) {
   }
   console.log(`hashed ${r.count} file${r.count === 1 ? '' : 's'} (sha256)`);
   console.log(`${tick(process.stdout)} signed -> ${r.path}`);
+  if (r.owner) console.log(`  owner: ${safe([r.owner.author, r.owner.repo].filter(Boolean).join(' - '))}`);
+  if (r.ownerWarning) console.warn(`ownermark: ${r.ownerWarning}`);
   return 0;
 }
 
@@ -64,12 +67,15 @@ export function sign({ dir = 'dist', keyPath, project, strict = false, cwd = '.'
   for (const p of paths) files[p] = sha256(readFileSync(join(root, p)));
 
   const name = project ?? readPackageName(cwd);
+  const keyId = keyFingerprint(createPublicKey(privateKey));
+  const { owner, ownerWarning } = readOwner(cwd, keyId);
   const manifest = {
     ownermark: FORMAT_VERSION,
     ...(name && { project: name }),
+    ...(owner && { owner }),
     builtAt: date.toISOString(),
     alg: ALG,
-    keyId: keyFingerprint(createPublicKey(privateKey)),
+    keyId,
     files,
     signature: '',
   };
@@ -77,7 +83,22 @@ export function sign({ dir = 'dist', keyPath, project, strict = false, cwd = '.'
 
   const path = join(dir, MANIFEST_NAME);
   writeFileSync(join(root, MANIFEST_NAME), JSON.stringify(manifest, null, 2) + '\n');
-  return { skipped: false, dir, count: paths.length, path, manifest };
+  return { skipped: false, dir, count: paths.length, path, manifest, owner, ownerWarning };
+}
+
+/**
+ * Author and repo from the project's OWNERMARK.md, if it names the signing key.
+ * @param {string} cwd
+ * @param {string} keyId
+ * @returns {{ owner: { author?: string, repo?: string } | null, ownerWarning: string }}
+ */
+function readOwner(cwd, keyId) {
+  const path = join(cwd, DOC_NAME);
+  if (!existsSync(path)) return { owner: null, ownerWarning: '' };
+  const doc = parseOwnerDoc(readFileSync(path, 'utf8'));
+  if (!doc.author && !doc.repo) return { owner: null, ownerWarning: '' };
+  if (doc.keyId !== keyId) return { owner: null, ownerWarning: `${DOC_NAME} names a different key - owner not added to the manifest` };
+  return { owner: { ...(doc.author && { author: doc.author }), ...(doc.repo && { repo: doc.repo }) }, ownerWarning: '' };
 }
 
 /** @param {{ keyPath?: string, cwd: string, env: Record<string, string | undefined> }} opts */
