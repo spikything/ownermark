@@ -2,11 +2,8 @@ import { generateKeyPairSync } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { keyFingerprint, PRIVATE_KEY_NAME, PUBLIC_KEY_NAME } from '../lib.mjs';
+import { keyFingerprint, PRIVATE_KEY_NAME, PUBLIC_KEY_NAME, DOC_NAME, UNSET } from '../lib.mjs';
 import { tick } from '../ui.mjs';
-
-export const DOC_NAME = 'OWNERMARK.md';
-const UNSET = '_(not set - edit this line)_';
 
 /** @type {import('../cli.mjs').Command['options']} */
 export const options = {

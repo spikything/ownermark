@@ -1,7 +1,7 @@
 import { createPublicKey } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MANIFEST_NAME, PUBLIC_KEY_NAME, FORMAT_VERSION, sha256, verifyManifest, keyFingerprint, walk } from '../lib.mjs';
+import { MANIFEST_NAME, PUBLIC_KEY_NAME, DOC_NAME, UNSET, FORMAT_VERSION, sha256, verifyManifest, keyFingerprint, walk } from '../lib.mjs';
 import { scanning, tick, cross } from '../ui.mjs';
 
 const CONCURRENCY = 8;
@@ -17,6 +17,7 @@ export const options = {
 export const help = `Usage: ownermark verify <dir|url> [options]
 
 Check a build's ${MANIFEST_NAME} signature against a public key, then re-hash every listed file.
+If the signed build includes ${DOC_NAME}, its author and repo are shown as the claimed owner.
 Exit 0 = proven, 1 = not proven.
 
 Arguments:
@@ -48,6 +49,10 @@ export async function run(values, positionals) {
   if (r.ok) {
     console.log(`${tick(process.stdout)} PROVEN ${r.matched}/${r.total} files match`);
     console.log(`  signed ${r.builtAt.slice(0, 10)} by key ${r.keyId.slice(0, 16)}...${r.project ? ` (${r.project})` : ''}`);
+    if (r.owner) {
+      console.log(`  owner (claimed): ${[r.owner.author, r.owner.repo].filter(Boolean).join(' - ')}`);
+      if (!r.owner.keyMatches) console.log(`  warning: ${DOC_NAME} names a different key than the one that signed this build`);
+    }
   } else {
     console.error(`${cross(process.stderr)} NOT PROVEN: ${r.reason}`);
     for (const p of r.problems.slice(0, MAX_LISTED)) console.error(`  - ${p}`);
@@ -58,8 +63,10 @@ export async function run(values, positionals) {
 }
 
 /**
+ * @typedef {{ author: string, repo: string, keyMatches: boolean }} Owner
  * @typedef {{ ok: boolean, reason: string, target: string, keyId: string, project: string,
- *   builtAt: string, total: number, matched: number, problems: string[], extra: string[] }} VerifyResult
+ *   builtAt: string, total: number, matched: number, problems: string[], extra: string[],
+ *   owner: Owner | null }} VerifyResult
  */
 
 /**
@@ -72,7 +79,7 @@ export async function verify({ target, key = PUBLIC_KEY_NAME, cwd = '.' }) {
   const source = isUrl(target) ? urlSource(target) : dirSource(resolve(cwd, target), target);
 
   /** @type {VerifyResult} */
-  const r = { ok: false, reason: '', target, keyId, project: '', builtAt: '', total: 0, matched: 0, problems: [], extra: [] };
+  const r = { ok: false, reason: '', target, keyId, project: '', builtAt: '', total: 0, matched: 0, problems: [], extra: [], owner: null };
   /** @param {string} reason */
   const fail = (reason) => Object.assign(r, { reason });
 
@@ -98,11 +105,15 @@ export async function verify({ target, key = PUBLIC_KEY_NAME, cwd = '.' }) {
   const names = Object.keys(files);
   Object.assign(r, { project: manifest.project ?? '', builtAt: manifest.builtAt ?? '', total: names.length });
 
+  /** @type {Buffer | undefined} */
+  let doc;
   await pool(names, CONCURRENCY, async (rel) => {
     if (!isSafePath(rel)) return r.problems.push(`${rel}: unsafe path`);
     try {
-      if (sha256(await source.read(rel)) === files[rel]) r.matched++;
-      else r.problems.push(`${rel}: changed since signing`);
+      const bytes = await source.read(rel);
+      if (sha256(bytes) !== files[rel]) return r.problems.push(`${rel}: changed since signing`);
+      r.matched++;
+      if (rel === DOC_NAME) doc = bytes;
     } catch (e) {
       r.problems.push(`${rel}: missing (${/** @type {Error} */ (e).message})`);
     }
@@ -112,7 +123,27 @@ export async function verify({ target, key = PUBLIC_KEY_NAME, cwd = '.' }) {
 
   if (r.problems.length) return fail(`${r.problems.length} of ${r.total} files do not match the signed build`);
   r.ok = true;
+  // Only a signed, unchanged OWNERMARK.md counts - an unsigned one could say anything.
+  if (doc) r.owner = parseOwner(doc.toString('utf8'), keyId);
   return r;
+}
+
+/**
+ * Author, repo and key fingerprint from an OWNERMARK.md written by init.
+ * @param {string} text
+ * @param {string} keyId
+ * @returns {Owner | null}
+ */
+export function parseOwner(text, keyId) {
+  /** @param {string} label */
+  const field = (label) => {
+    const v = text.match(new RegExp(`^- \\*\\*${label}:\\*\\*(.*)$`, 'm'))?.[1].trim() ?? '';
+    return v === UNSET ? '' : v;
+  };
+  const author = field('Author');
+  const repo = field('Source of record');
+  if (!author && !repo) return null;
+  return { author, repo, keyMatches: field('Public key SHA-256 \\(SPKI/DER\\)').replace(/`/g, '') === keyId };
 }
 
 /** @param {string} s */

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `verify` shows an animated `{░▒▓█} SCANNING...` indicator while it checks.
+- `verify` shows `owner (claimed): <author> - <repo>` when the signed build includes an
+  unchanged `OWNERMARK.md`, and warns if it names a different key. `--json` adds `owner`.
 - Terminal output uses the logo mark: white braces around a green `{✓}` or red `{✗}` (`init`,
   `sign`, `verify`). Plain text when piped, with `--json`, or with `NO_COLOR`.
 - Logo in the README, with light and dark theme variants.

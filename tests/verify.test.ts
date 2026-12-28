@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, copyFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -96,6 +96,33 @@ describe('verify (folder)', () => {
     const r = await check();
     assert.equal(r.ok, true);
     assert.deepEqual(r.extra, ['extra.txt']);
+  });
+
+  it('has no owner when the build has no OWNERMARK.md', async () => {
+    assert.equal((await check()).owner, null);
+  });
+
+  it('shows the claimed owner from a signed OWNERMARK.md', async () => {
+    copyFileSync(join(cwd, 'OWNERMARK.md'), dist('OWNERMARK.md'));
+    sign({ cwd, env: {}, project: 'jane-site' });
+    const r = await check();
+    assert.equal(r.ok, true, r.reason);
+    assert.deepEqual(r.owner, { author: 'Jane', repo: 'https://github.com/jane/site', keyMatches: true });
+  });
+
+  it('ignores an OWNERMARK.md added after signing', async () => {
+    copyFileSync(join(cwd, 'OWNERMARK.md'), dist('OWNERMARK.md'));
+    const r = await check();
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(r.owner, null);
+    assert.deepEqual(r.extra, ['OWNERMARK.md']);
+  });
+
+  it('flags an OWNERMARK.md naming a different key', async () => {
+    const doc = readFileSync(join(cwd, 'OWNERMARK.md'), 'utf8').replace(/`[0-9a-f]{64}`/, '`' + '0'.repeat(64) + '`');
+    writeFileSync(dist('OWNERMARK.md'), doc);
+    sign({ cwd, env: {}, project: 'jane-site' });
+    assert.equal((await check()).owner?.keyMatches, false);
   });
 
   it('errors when the public key is missing', async () => {

@@ -9,6 +9,9 @@ import { join, relative, sep } from 'node:path';
 export const MANIFEST_NAME = 'ownermark.json';
 export const PRIVATE_KEY_NAME = 'ownermark-key.pem';
 export const PUBLIC_KEY_NAME = 'ownermark-public.pem';
+export const DOC_NAME = 'OWNERMARK.md';
+// Placeholder init writes for unknown author/repo.
+export const UNSET = '_(not set - edit this line)_';
 export const ALG = 'ed25519';
 export const FORMAT_VERSION = 1;
 

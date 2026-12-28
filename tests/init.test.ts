@@ -4,7 +4,8 @@ import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
-import { init, normalizeRepo, DOC_NAME } from '../src/commands/init.mjs';
+import { init, normalizeRepo } from '../src/commands/init.mjs';
+import { DOC_NAME } from '../src/lib.mjs';
 
 let dir: string;
 beforeEach(() => {

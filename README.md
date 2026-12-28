@@ -39,6 +39,9 @@ Checks the signature against your public key, then re-hashes every listed file. 
 byte fails verification. Works on a local folder or a live site URL (files are downloaded and
 re-hashed).
 
+If the signed build includes `OWNERMARK.md` (e.g. copy it into `public/`), verify also shows
+its author and repo as the claimed owner. An unsigned `OWNERMARK.md` is ignored.
+
 ```bash
 npx ownermark verify dist
 npx ownermark verify https://example.com --key https://you.dev/ownermark-public.pem
